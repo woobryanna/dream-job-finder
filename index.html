@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dream Job Finder</title>
+<style>
+:root{color-scheme:light;--ink:#161c27;--muted:#526078;--blue:#075bc3;--line:#dce5f0;--panel:#fff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#e2eaff,transparent 55%),#f5f6fa;color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:55px 24px}h1{font-size:clamp(39px,7vw,73px);line-height:1;letter-spacing:-.07em;margin:0}h2,h3{letter-spacing:-.03em}header p,p,small{color:var(--muted)}section,details,.metric{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 8px 24px #2535520a}summary{cursor:pointer;font-weight:700}form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}label{display:grid;gap:5px;font-weight:600}input,select,button,textarea{font:inherit;color:inherit;border:1px solid #c4d2e4;border-radius:10px;padding:9px;background:white;min-width:0}textarea{display:block;width:100%;min-height:105px;margin:8px 0;resize:vertical}button{cursor:pointer;font-weight:650}button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #3887ea;outline-offset:2px}nav{display:flex;gap:5px;flex-wrap:wrap;background:#e9edf6;padding:5px;border-radius:13px;width:fit-content;margin:18px 0}nav button{background:transparent;border-color:transparent}nav button[aria-pressed=true]{background:white;box-shadow:0 2px 6px #24365718}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:20px}.metric{padding:14px;text-align:left}.metric strong{display:block;font-size:29px;letter-spacing:-.05em}.list{padding-left:20px}.list li{padding:12px 0;border-bottom:1px solid var(--line)}.score{display:inline-block;background:#eaf2ff;color:#154681;border-radius:8px;padding:3px 8px;margin-left:8px}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left}td,th{padding:9px;border-bottom:1px solid var(--line);vertical-align:top}a{color:var(--blue)}.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.spaced{margin-top:20px}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.day{min-height:66px;background:#f2f6fc;padding:5px;border-radius:8px;overflow-wrap:anywhere}.day small{display:block;font-size:11px}
+</style></head><body><main>
+<header><h1>Dream Job Finder</h1><p>Find work worth getting excited about.</p></header>
+<details id="preferences" open><summary id="preferences-heading">Welcome to Dream Job Finder</summary>
+<p>Tell us what you’re looking for so your search starts with the right roles.</p>
+<form id="preferences-form">
+<label>Target role<input name="role" placeholder="Senior Product Manager" required maxlength="160"></label>
+<label>Locations<input name="locations" placeholder="New York, Seattle, or remote" required maxlength="200"></label>
+<label>Minimum base (USD)<input name="base" type="number" min="0" step="1000" placeholder="180000" required></label>
+<label>Total compensation target (USD)<input name="total" type="number" min="0" step="1000" placeholder="250000" required></label>
+<label>Area of focus<input name="focus" placeholder="AI, growth, marketplaces" maxlength="200"></label>
+<button type="submit" class="primary">Save preferences</button>
+</form>
+<div id="setup" hidden>
+<h3 id="command-title">Build your pipeline from Gmail</h3>
+<p>Run this prompt in your own Codex chat with Gmail connected. Then paste the JSON response into Import results below.</p>
+<label>Codex prompt<textarea id="prompt" readonly></textarea></label>
+<button id="copy" type="button">Copy prompt</button><span id="copy-feedback" role="status"></span>
+</div></details>
+<div class="metrics" id="metrics"></div>
+<nav aria-label="Dashboard views"><button data-view="recommendations" aria-pressed="true">Apply Next</button><button data-view="applications" aria-pressed="false">Applications</button><button data-view="calendar" aria-pressed="false">Calendar</button><button data-view="reminders" aria-pressed="false">Reminders</button></nav>
+<section id="recommendations"><h2>Apply Next</h2><p id="dataset-label"></p><ol id="jobs" class="list"></ol></section>
+<section id="applications" hidden><h2>Applications</h2><div class="scroll"><table><thead><tr><th>Company and role</th><th>Source type</th><th>Status</th><th>Activity date</th><th>Source</th></tr></thead><tbody id="application-rows"></tbody></table></div></section>
+<section id="calendar" hidden><div class="actions"><button id="previous-month" aria-label="Previous month">←</button><h2 id="month-label"></h2><button id="next-month" aria-label="Next month">→</button></div><div id="calendar-days" class="calendar"></div></section>
+<section id="reminders" hidden><h2>Reminders</h2><form id="reminder-form"><label>Follow-up<input name="title" required maxlength="200"></label><label>Date<input name="date" type="date" required></label><button class="primary" type="submit">Add reminder</button></form><ul class="list" id="reminder-items"></ul></section>
+<details class="spaced"><summary>Import results</summary><p>Imported data stays in this browser. Keep personal exports out of your GitHub repository.</p><form id="import-form" style="display:block"><label>Codex JSON response<textarea id="import-input" required></textarea></label><button class="primary">Import results</button><span id="import-status" role="status"></span></form></details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const key="dream-job-finder-public-demo-v1";
+const statuses=["Awaiting response","Referred","Recruiter contact","Interviewing","Offer","Rejected","Passed","Unknown"];
+const examples=[
+{company:"Example AI Studio",role:"Senior Product Manager, Activation",location:"Remote",pay:"$190K–$230K base",score:8,about:"Builds AI tools for creative teams.",fit:"Marketplace onboarding and activation experiments transfer well.",resume:"Growth résumé"},
+{company:"Example Marketplace Co.",role:"Senior Product Manager, Seller Tools",location:"New York City",pay:"$185K–$225K base",score:7,about:"Runs an online marketplace for independent shops.",fit:"Seller onboarding and merchant workflow ownership align with the role.",resume:"Marketplace résumé"},
+{company:"Example Data Lab",role:"Product Manager, AI Platform",location:"Seattle",pay:"$200K–$265K base",score:4,about:"Builds tools for deploying and monitoring AI models.",fit:"Platform work transfers, but model evaluation is a stretch.",resume:"Platform résumé"}
+];
+const exampleDate=new Date().toISOString().slice(0,10);
+const sample=[
+{company:"Example Commerce",role:"Senior Product Manager, Growth",kind:"Application",status:"Interviewing",date:exampleDate},
+{company:"Example Software",role:"Senior Product Manager",kind:"Referral",status:"Referred",date:exampleDate},
+{company:"Example Platform",role:"Product Manager, Onboarding",kind:"Application",status:"Awaiting response",date:exampleDate}
+];
+let state={preferences:null,applications:sample,jobs:examples,reminders:[],imported:false};
+try{const saved=localStorage.getItem(key);if(saved)state={...state,...JSON.parse(saved)};}catch{}
+let month=new Date();month.setDate(1);
+function el(tag,value=""){const x=document.createElement(tag);x.textContent=value;return x;}
+function save(){try{localStorage.setItem(key,JSON.stringify(state));}catch{}render();}
+function link(url,label){
+  try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))return el("span");const a=el("a",label);a.href=parsed.href;a.target="_blank";a.rel="noopener noreferrer";return a;}catch{return el("span");}
+}
+function show(id){for(const button of document.querySelectorAll("nav button")){const active=button.dataset.view===id;button.setAttribute("aria-pressed",active);$(button.dataset.view).hidden=!active;}}
+function promptFor(p){
+ const target=p.role+" | "+p.locations+" | Minimum base USD "+p.base+" | Total target USD "+p.total+(p.focus?" | Focus: "+p.focus:"");
+ const common="My target: "+target+". Recommend currently open roles from employer postings, using my documented experience and stated interests. Include location, posted pay, a 1–10 relative fit score, a sentence about the company and why it fits, application URL, and résumé name. Flag unverified compensation. Ask before sending emails or applying.";
+ if(state.imported)return common+' Keep my existing pipeline. Return only JSON with the shape {"jobs":[{"company":"","role":"","location":"","pay":"","score":0,"about":"","fit":"","url":"","resume":""}]} so I can import refreshed recommendations.';
+ return common+' Use my connected Gmail to build my application pipeline from the last 90 days. Group by company and role, separate referrals and applications, and use only verified dates and statuses. Share Gmail source links. Return only JSON with the shape {"applications":[{"company":"","role":"","kind":"Application, Referral, or Recruiter contact","status":"Awaiting response, Referred, Recruiter contact, Interviewing, Offer, Rejected, Passed, or Unknown","date":"YYYY-MM-DD","source":""}],"jobs":[{"company":"","role":"","location":"","pay":"","score":0,"about":"","fit":"","url":"","resume":""}]}.';
+}
+function render(){
+ $("dataset-label").textContent=state.imported?"Your imported recommendations. Scores are relative fit assessments.":"Fictional recommendations for a sample job seeker.";
+ $("metrics").replaceChildren();
+ for(const [label,n] of [["Tracked",state.applications.length],["Awaiting response",state.applications.filter(a=>a.status==="Awaiting response").length],["Interviewing",state.applications.filter(a=>a.status==="Interviewing").length],["Offers",state.applications.filter(a=>a.status==="Offer").length]]){
+   const button=el("button");button.className="metric";button.append(el("strong",n),el("span",label));button.onclick=()=>show("applications");$("metrics").append(button);
+ }
+ $("jobs").replaceChildren();
+ for(const job of state.jobs){
+   const li=el("li"),score=el("span","Fit "+job.score+"/10");score.className="score";
+   li.append(el("strong",job.company+" — "+job.role),score,el("p",job.about),el("p",job.location+" · "+job.pay),el("p",job.fit),el("p",job.resume?"Résumé base: "+job.resume:""),link(job.url,"Employer posting"));$("jobs").append(li);
+ }
+ $("application-rows").replaceChildren();
+ for(const a of state.applications){
+   const tr=el("tr"), select=el("select");select.setAttribute("aria-label","Status for "+a.role);
+   for(const status of statuses)select.add(new Option(status,status));select.value=statuses.includes(a.status)?a.status:"Unknown";
+   select.onchange=()=>{a.status=select.value;save();};
+   const statusCell=el("td"),sourceCell=el("td");statusCell.append(select);sourceCell.append(link(a.source,"Gmail"));
+   tr.append(el("td",a.company+" — "+a.role),el("td",a.kind||"Unknown"),statusCell,el("td",a.date||"Unknown"),sourceCell);$("application-rows").append(tr);
+ }
+ $("reminder-items").replaceChildren();
+ state.reminders.forEach(r=>{const li=el("li"),button=el("button",r.done?"Reopen":"Mark done");button.onclick=()=>{r.done=!r.done;save();};li.append(el("strong",r.date+" · "+r.title+" "),button);$("reminder-items").append(li);});
+ renderCalendar();
+}
+function renderCalendar(){
+ $("month-label").textContent=month.toLocaleDateString("en-US",{month:"long",year:"numeric"});
+ const days=$("calendar-days");days.replaceChildren(...["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(x=>el("strong",x)));
+ const y=month.getFullYear(),m=month.getMonth();
+ for(let i=0;i<month.getDay();i++)days.append(el("div"));
+ for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
+   const cell=el("div",d);cell.className="day";
+   const date=y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+   for(const a of state.applications.filter(a=>a.date===date))cell.append(el("small",a.company+" · "+a.status));
+   for(const r of state.reminders.filter(r=>r.date===date&&!r.done))cell.append(el("small",r.title));
+   days.append(cell);
+ }
+}
+const form=$("preferences-form");
+function showPrompt(){ $("setup").hidden=false;$("command-title").textContent=state.imported?"Refresh your recommendations":"Build your pipeline from Gmail";$("prompt").value=promptFor(state.preferences); }
+if(state.preferences){for(const [name,value] of Object.entries(state.preferences))form.elements.namedItem(name).value=value;$("preferences-heading").textContent="Adjust your job search";$("preferences").open=false;}
+form.onsubmit=e=>{e.preventDefault();state.preferences=Object.fromEntries(new FormData(form));save();showPrompt();$("prompt").focus();};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("prompt").value);$("copy-feedback").textContent=" Copied.";}catch{$("prompt").select();$("copy-feedback").textContent=" Prompt selected. Copy with your keyboard.";}};
+$("import-form").onsubmit=e=>{
+ e.preventDefault();
+ try{
+   const data=JSON.parse($("import-input").value.trim().replace(/^```(?:json)?\s*|\s*```$/g,""));
+   for(const field of ["applications","jobs"])if(data[field]!==undefined&&(!Array.isArray(data[field])||data[field].some(row=>!row||typeof row.company!=="string"||typeof row.role!=="string")))throw Error("Each record needs a company and role.");
+   if(!Array.isArray(data.applications)&&!Array.isArray(data.jobs))throw Error("Provide an applications or jobs array.");
+   if(Array.isArray(data.applications))state.applications=data.applications;
+   if(Array.isArray(data.jobs))state.jobs=data.jobs;
+   state.imported=state.imported||Array.isArray(data.applications);
+   $("preferences-heading").textContent="Adjust your job search";$("preferences").open=false;$("setup").hidden=true;$("import-input").value="";
+   $("import-status").textContent=" Imported.";save();
+ }catch(error){$("import-status").textContent=" "+error.message;}
+};
+$("reminder-form").onsubmit=e=>{e.preventDefault();state.reminders.push({...Object.fromEntries(new FormData(e.currentTarget)),done:false});e.currentTarget.reset();save();};
+for(const button of document.querySelectorAll("nav button"))button.onclick=()=>show(button.dataset.view);
+$("previous-month").onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar();};
+$("next-month").onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar();};
+render();
+</script></body></html>
