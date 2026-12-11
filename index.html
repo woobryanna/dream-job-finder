@@ -10,8 +10,8 @@
 <form id="preferences-form">
 <label>Target role<input name="role" placeholder="Senior Product Manager" required maxlength="160"></label>
 <label>Locations<input name="locations" placeholder="New York, Seattle, or remote" required maxlength="200"></label>
-<label>Minimum base (USD)<input name="base" type="number" min="0" step="1000" placeholder="180000" required></label>
-<label>Total compensation target (USD)<input name="total" type="number" min="0" step="1000" placeholder="250000" required></label>
+<label>Minimum base (USD)<input name="base" type="number" min="0" step="1000" required></label>
+<label>Total compensation target (USD)<input name="total" type="number" min="0" step="1000" required></label>
 <label>Area of focus<input name="focus" placeholder="AI, growth, marketplaces" maxlength="200"></label>
 <button type="submit" class="primary">Save preferences</button>
 </form>
@@ -23,7 +23,7 @@
 </div></details>
 <div class="metrics" id="metrics"></div>
 <nav aria-label="Dashboard views"><button data-view="recommendations" aria-pressed="true">Apply Next</button><button data-view="applications" aria-pressed="false">Applications</button><button data-view="calendar" aria-pressed="false">Calendar</button><button data-view="reminders" aria-pressed="false">Reminders</button></nav>
-<section id="recommendations"><h2>Apply Next</h2><p id="dataset-label"></p><ol id="jobs" class="list"></ol></section>
+<section id="recommendations"><h2>Apply Next</h2><p id="dataset-label"></p><button type="button" onclick="document.getElementById('preferences').open=true;if(state.preferences){showPrompt();document.getElementById('prompt').focus()}else{document.querySelector('[name=role]').focus()}">Refresh recommendations</button><p>Run the generated prompt in Codex, then import its results. Your existing pipeline stays in place when you refresh jobs.</p><ol id="jobs" class="list"></ol></section>
 <section id="applications" hidden><h2>Applications</h2><div class="scroll"><table><thead><tr><th>Company and role</th><th>Source type</th><th>Status</th><th>Activity date</th><th>Source</th></tr></thead><tbody id="application-rows"></tbody></table></div></section>
 <section id="calendar" hidden><div class="actions"><button id="previous-month" aria-label="Previous month">←</button><h2 id="month-label"></h2><button id="next-month" aria-label="Next month">→</button></div><div id="calendar-days" class="calendar"></div></section>
 <section id="reminders" hidden><h2>Reminders</h2><form id="reminder-form"><label>Follow-up<input name="title" required maxlength="200"></label><label>Date<input name="date" type="date" required></label><button class="primary" type="submit">Add reminder</button></form><ul class="list" id="reminder-items"></ul></section>
